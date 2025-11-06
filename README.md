@@ -109,7 +109,7 @@ Other commands:
 There are some special names not listed in the partition list:
 
 `user_partition` - raw access to the whole flash memory, ignoring partitions.  
-`splloader`, `spl_loader_bak` - bootloader similar to FDL1.  
+`splloader`, `splloader_bak` - bootloader similar to FDL1.  
 `uboot` - just an alias for the `uboot` partition, but if it's missing (because named `uboot_a`), then `splloader` is read instead.  
 
 ### Using the tool on Linux without sudo

@@ -17,6 +17,13 @@
 #define _GNU_SOURCE 1
 #define _FILE_OFFSET_BITS 64
 
+#undef _WIN32_WINNT
+#undef WINVER
+#define _WIN32_WINNT 0x0400
+#define WINVER _WIN32_WINNT
+
+#define PROGRESS_BAR_WIDTH 50
+
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdint.h>
@@ -622,6 +629,20 @@ static void erase_flash(spdio_t *io, uint32_t addr, uint32_t size) {
 	send_and_check(io);
 }
 
+static void print_progress_bar(float progress) {
+	int completed = PROGRESS_BAR_WIDTH * progress;
+	int remaining;
+	remaining = PROGRESS_BAR_WIDTH - completed;
+	printf("Progress: [");
+	for (int i = 0; i < completed; i++) {
+		printf("#");
+	}
+	for (int i = 0; i < remaining; i++) {
+		printf(".");
+	}
+	printf("] %.1f%% Complete\r", 100 * progress);
+}
+
 static unsigned dump_flash(spdio_t *io,
 		uint32_t addr, uint32_t start, uint32_t len,
 		const char *fn, unsigned step) {
@@ -651,10 +672,11 @@ static unsigned dump_flash(spdio_t *io,
 			ERR_EXIT("unexpected length\n");
 		if (fwrite(io->raw_buf + 4, 1, nread, fo) != nread) 
 			ERR_EXIT("fwrite(dump) failed\n");
+		print_progress_bar((offset + nread - start) / (float)len);
 		offset += nread;
 		if (n != nread) break;
 	}
-	DBG_LOG("dump_flash: 0x%08x+0x%x, target: 0x%x, read: 0x%x\n", addr, start, len, offset - start);
+	DBG_LOG("\ndump_flash: 0x%08x+0x%x, target: 0x%x, read: 0x%x\n", addr, start, len, offset - start);
 	fclose(fo);
 	return offset;
 }
@@ -687,10 +709,11 @@ static unsigned dump_mem(spdio_t *io,
 			ERR_EXIT("unexpected length\n");
 		if (fwrite(io->raw_buf + 4, 1, nread, fo) != nread) 
 			ERR_EXIT("fwrite(dump) failed\n");
+		print_progress_bar((offset + nread - start) / (float)len);
 		offset += nread;
 		if (n != nread) break;
 	}
-	DBG_LOG("dump_mem: 0x%08x, target: 0x%x, read: 0x%x\n", start, len, offset - start);
+	DBG_LOG("\ndump_mem: 0x%08x, target: 0x%x, read: 0x%x\n", start, len, offset - start);
 	fclose(fo);
 	return offset;
 }
@@ -763,10 +786,11 @@ static uint64_t dump_partition(spdio_t *io,
 			ERR_EXIT("unexpected length\n");
 		if (fwrite(io->raw_buf + 4, 1, nread, fo) != nread) 
 			ERR_EXIT("fwrite(dump) failed\n");
+		print_progress_bar((offset + nread - start) / (float)len);
 		offset += nread;
 		if (n != nread) break;
 	}
-	DBG_LOG("dump_partition: %s+0x%llx, target: 0x%llx, read: 0x%llx\n",
+	DBG_LOG("\ndump_partition: %s+0x%llx, target: 0x%llx, read: 0x%llx\n",
 			name, (long long)start, (long long)len,
 			(long long)(offset - start));
 	fclose(fo);
@@ -955,8 +979,9 @@ static void load_partition(spdio_t *io, const char *name,
 			DBG_LOG("unexpected response (0x%04x)\n", ret);
 			break;
 		}
+		print_progress_bar((offset + n) / (float)len);
 	}
-	DBG_LOG("load_partition: %s, target: 0x%llx, written: 0x%llx\n",
+	DBG_LOG("\nload_partition: %s, target: 0x%llx, written: 0x%llx\n",
 			name, (long long)len, (long long)offset);
 	fclose(fi);
 	encode_msg(io, BSL_CMD_END_DATA, NULL, 0);
